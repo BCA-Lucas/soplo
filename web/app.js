@@ -149,7 +149,9 @@ function buildLand() {
 }
 function fit() {
   const x0 = rad(108), x1 = rad(292), y0 = merc(-57), y1 = merc(61);
-  fitK = Math.min(W / (x1 - x0), H / (y1 - y0)) * 0.96;
+  // en pantallas estrechas no encajar todo el ancho: mejor un Pacífico legible que se arrastra
+  const kw = W / (x1 - x0), kh = H / (y1 - y0);
+  fitK = Math.min(kh, Math.max(kw, kh * 0.75)) * 0.96;
   Object.assign(view, {cx:(x0 + x1) / 2, cy:(y0 + y1) / 2, k:fitK});
 }
 function resize() {

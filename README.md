@@ -1,6 +1,8 @@
 # Soplo
 
-Dónde y cuándo se han registrado cetáceos en el Pacífico de América (Alaska → cabo de Hornos + Hawái).
+Dónde y cuándo se han registrado ballenas, delfines y marsopas en todo el océano Pacífico.
+
+**Web:** https://bca-lucas.github.io/soplo/
 
 ## Fases
 1. **Mapa de cetáceos** (hecho): OBIS → celdas de 0,5° por especie y mes.

@@ -133,7 +133,9 @@ button{cursor:pointer}
   .panel{height:auto;border-left:0;border-top:2px solid var(--ink)}
   .notes{grid-template-columns:minmax(0,1fr)}
   .readout div:first-child{border-left:0;padding-left:0}
+  .species{max-height:340px;overflow-y:auto;border-bottom:1px solid var(--ink)}
 }
+@media(hover:none){.ro-cursor{display:none}}
 @media(max-width:600px){
   .depth{display:none}
   #size{height:180px}
