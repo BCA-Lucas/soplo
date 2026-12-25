@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cetáceos del Pacífico</title>
+<meta name="claude:search" content="Mapa interactivo de registros de ballenas, delfines y marsopas en todo el océano Pacífico, de Asia y Australia a América, con datos científicos abiertos de OBIS. Se elige una especie y un mes para ver en qué zonas se ha registrado y cuál es su mejor temporada, y se toca una zona para ver qué especies aparecen allí. Tiene el aspecto de una carta electrónica de navegación de puente, con veriles de profundidad, modo día y noche, lecturas de posición y escala, y la silueta de cada especie a escala junto a un barco de avistamiento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <h1>Soplo</h1>
+    <p>Dónde y cuándo se han registrado ballenas, delfines y marsopas en todo el océano Pacífico.</p>
+  </div>
+  <dl class="readout">
+    <div><dt>Mostrando</dt><dd id="roSel">—</dd></div>
+    <div><dt>Cursor</dt><dd id="roPos">—</dd></div>
+    <div><dt>Escala</dt><dd id="roScale">—</dd></div>
+    <div><dt>Datos</dt><dd id="stats">Cargando…</dd></div>
+  </dl>
+</header>
+
+<main class="app">
+  <section class="mapbox" aria-label="Mapa">
+    <canvas id="map" aria-label="Mapa de registros de cetáceos"></canvas>
+    <div class="maptools">
+      <button id="zin" aria-label="Acercar">+</button>
+      <button id="zout" aria-label="Alejar">−</button>
+      <button id="zreset" aria-label="Ver todo el Pacífico">⤢</button>
+    </div>
+    <div class="legend" id="legend">
+      <span id="lgLo">1 día</span><i id="lgBar"></i><span id="lgHi">—</span>
+      <span class="depth"><i class="d1"></i>0–200 m<i class="d2"></i>200–2000 m<i class="d3"></i>más de 2000 m</span>
+    </div>
+    <p class="loading" id="loading">Cargando…</p>
+  </section>
+
+  <aside class="panel">
+    <div class="current">
+      <h2 id="spName">Todas las especies</h2>
+      <p class="sci" id="spSci"></p>
+      <p class="finding" id="finding"></p>
+    </div>
+
+    <div class="months" id="months" role="group" aria-label="Mes"></div>
+    <div class="row">
+      <button id="play" class="ghost" aria-pressed="false">▶ Recorrer el año</button>
+      <button id="allYear" class="ghost" aria-pressed="false">Todo el año</button>
+    </div>
+    <label class="check"><input type="checkbox" id="acoustic"> Incluir detecciones acústicas y por satélite</label>
+
+    <div id="cell" class="cell" hidden></div>
+
+    <h3>Especies</h3>
+    <input id="search" type="search" placeholder="Buscar: jorobada, orca, Physeter…" autocomplete="off">
+    <div class="groups" id="groups"></div>
+    <ul class="species" id="species"></ul>
+  </aside>
+</main>
+
+<section class="tallas" aria-label="Tamaño comparado con un barco">
+  <svg id="size" role="img" aria-labelledby="sizeTxt"></svg>
+  <p id="sizeTxt" class="sizetxt"></p>
+</section>
+
+<nav class="band places" aria-label="Lugares">
+  <h3>Lugares conocidos de avistamiento</h3>
+  <div class="chips" id="places"></div>
+</nav>
+
+<section class="band notes">
+  <div>
+    <h3>Cómo se cuenta</h3>
+    <p>Cada celda mide medio grado (unos 55 km). Su color es el número de <b>días distintos</b> con al menos un registro de la especie en ese mes, sumando todos los años y todos los conjuntos de datos. Contar días y no registros evita que un hidrófono que graba miles de cantos en una jornada pese más que cien salidas en barco.</p>
+    <p><b>Más días no significa más ballenas.</b> Significa más ballenas <i>vistas</i>: el mapa refleja también dónde ha habido barcos, científicos y operadores mirando. Un hueco puede ser un océano sin nadie observando.</p>
+  </div>
+  <div>
+    <h3>De dónde salen los datos</h3>
+    <p id="credits">Registros del <a href="https://obis.org">Ocean Biodiversity Information System (OBIS)</a>, la base mundial de datos de biodiversidad marina de la UNESCO, que reúne campañas científicas, censos aéreos, redes de varamientos, hidrófonos, plataformas de ciencia ciudadana y también registros históricos de balleneros (1785–1978), que muestran dónde había ballenas antes de la caza industrial.</p>
+    <ol class="ds" id="datasets"></ol>
+  </div>
+  <div>
+    <h3>Lo que viene</h3>
+    <ol class="steps">
+      <li><b>Mapa de cetáceos.</b> Esta página.</li>
+      <li><b>Tráfico marítimo.</b> Posiciones AIS de barcos superpuestas a estas zonas para ver dónde coinciden rutas y ballenas, y el riesgo de colisión.</li>
+      <li><b>Bitácora a bordo.</b> App que funciona sin cobertura para apuntar avistamientos desde el barco y exportarlos en formato estándar.</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="band foot">
+  <p>Soplo es un proyecto personal. Datos de OBIS con la licencia de cada conjunto; costas y veriles de Natural Earth. Tallas: adulto típico.</p>
+</footer>
+
+<span id="cMid" class="probe mid"></span><span id="cShelf" class="probe shelf"></span><span id="cSea" class="probe sea"></span><span id="cLand" class="probe land"></span><span id="cCoast" class="probe coast"></span><span id="cGrid" class="probe grid"></span><span id="cInk" class="probe ink"></span><span id="cMag" class="probe mag"></span><span id="cBg" class="probe bgc"></span>
+<script src="names.js"></script>
+<script src="shapes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

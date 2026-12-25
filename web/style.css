@@ -1,0 +1,141 @@
+/* Paleta de carta electrónica de navegación: día y noche (atenuada, como en el puente). */
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#e3e9e7,#0a1215);
+  --panel:light-dark(#f4f7f6,#0f1a1e);
+  --ink:light-dark(#152228,#c2ccc8);
+  --soft:light-dark(#4b5c63,#7d8f8d);
+  --line:light-dark(#bccac7,#1f3138);
+  --sea:light-dark(#f8fbfa,#070f12);      /* más de 2000 m */
+  --mid:light-dark(#e2eef2,#0b1a21);      /* 200–2000 m */
+  --shelf:light-dark(#b9d7e7,#123041);    /* plataforma, 0–200 m */
+  --land:light-dark(#d8c78e,#352f1b);
+  --coast:light-dark(#7a6830,#75663a);
+  --grid:light-dark(#c9d9df,#15262e);
+  --mag:light-dark(#b0127c,#cf5aa6);
+  --own:light-dark(#d0581c,#e08a2e);
+  --hull:light-dark(#ffffff,#1c2a30);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4,dd,.months span,.legend,.chips button{font-family:"Saira Condensed","Arial Narrow",sans-serif}
+h1,h2,h3{line-height:1.05;margin:0;font-weight:700}
+a{color:var(--mag)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.band{padding-block:clamp(22px,3vw,44px);padding-inline:max(4vw,16px)}
+
+/* barra de lecturas */
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;padding:10px max(2vw,16px);background:var(--panel);border-bottom:2px solid var(--ink)}
+.brand{display:flex;align-items:baseline;gap:6px 16px;flex-wrap:wrap;flex:1 1 380px}
+.bar h1{font-size:40px;color:var(--mag);letter-spacing:-.01em}
+.brand p{margin:0;color:var(--soft);font-size:15px;max-width:52ch}
+.readout{display:flex;flex-wrap:wrap;gap:4px 0;margin:0}
+.readout div{padding:2px 16px;border-left:1px solid var(--line)}
+.readout dt{font-size:13px;color:var(--soft)}
+.readout dd{margin:0;font-size:20px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.readout dd b{font-weight:600}
+
+/* carta y panel */
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px}
+.mapbox{position:relative;height:min(74vh,800px);min-height:440px;background:var(--sea)}
+#map{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#map.drag{cursor:grabbing}
+.maptools{position:absolute;top:12px;left:12px;display:flex;flex-direction:column;border:1px solid var(--ink);background:var(--panel);border-radius:4px;overflow:hidden}
+.maptools button{width:44px;height:44px;border:0;border-bottom:1px solid var(--line);background:none;font-size:22px;line-height:1}
+.maptools button:last-child{border-bottom:0}
+.legend{position:absolute;left:12px;bottom:12px;right:12px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;width:max-content;max-width:calc(100% - 24px);background:var(--panel);border:1px solid var(--ink);border-radius:4px;padding:5px 10px;font-size:14px;font-weight:500}
+.legend>i{display:block;width:110px;height:10px}
+.depth{display:flex;align-items:center;gap:6px;padding-left:10px;border-left:1px solid var(--line);color:var(--soft)}
+.depth i{display:block;width:14px;height:14px;border:1px solid var(--line)}
+.d1{background:var(--shelf)}.d2{background:var(--mid)}.d3{background:var(--sea)}
+.loading{position:absolute;inset:0;margin:0;display:grid;place-items:center;font:600 20px "Saira Condensed",sans-serif;color:var(--soft)}
+.loading[hidden]{display:none}
+
+.panel{background:var(--panel);border-left:2px solid var(--ink);padding:18px 18px 24px;height:min(74vh,800px);min-height:440px;overflow-y:auto}
+.current h2{font-size:34px}
+.sci{margin:2px 0 0;font-style:italic;color:var(--soft);font-size:15px}
+.finding{margin:10px 0 16px;font-size:15px}
+.finding b{color:var(--mag)}
+
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;align-items:end;height:96px;border-bottom:1px solid var(--ink)}
+.months button{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100%;padding:0;border:0;background:none}
+.months i{display:block;background:var(--own);opacity:.35;min-height:2px}
+.months span{font-size:15px;font-weight:600;line-height:24px;text-align:center;color:var(--soft)}
+.months button[aria-pressed=true] i{opacity:1}
+.months button[aria-pressed=true] span{color:var(--ink);background:var(--own);color:#fff}
+.months.all i{opacity:.85}
+.row{display:flex;gap:8px;margin:12px 0 6px;flex-wrap:wrap}
+.ghost{min-height:44px;padding:0 14px;border:1px solid var(--ink);background:none;border-radius:4px}
+.ghost[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+.check input{width:20px;height:20px;accent-color:var(--mag)}
+
+.panel h3{font-size:24px;margin:20px 0 8px}
+#search{width:100%;min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--ink);border-radius:4px;background:var(--bg)}
+.groups{display:flex;gap:0;margin:8px 0;border:1px solid var(--ink);border-radius:4px;overflow:hidden;width:max-content;max-width:100%}
+.groups button{min-height:40px;padding:0 14px;border:0;border-right:1px solid var(--line);background:none;font-size:15px}
+.groups button:last-child{border-right:0}
+.groups button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.species{list-style:none;margin:0;padding:0}
+.species button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;width:100%;text-align:left;padding:8px 6px;border:0;border-bottom:1px solid var(--line);background:none}
+.species b{font-weight:700}
+.species em{grid-column:1;font-size:13px;color:var(--soft)}
+.species small{grid-row:1/3;grid-column:2;align-self:center;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.species button[aria-current=true]{box-shadow:inset 4px 0 var(--mag);padding-left:12px}
+.species button[aria-current=true] b{color:var(--mag)}
+
+.cell{margin-top:16px;padding:14px;border:2px solid var(--mag);border-radius:4px;background:var(--bg)}
+.cell h4{margin:0;font-size:22px;font-weight:700}
+.cell p{margin:4px 0 8px;font-size:14px;color:var(--soft)}
+.cell .close{float:right;min-width:44px;min-height:36px;border:0;background:none;font-size:22px;margin:-10px -10px 0 0}
+.bars{list-style:none;margin:0;padding:0}
+.bars li button{display:grid;grid-template-columns:minmax(0,1fr) 3em;gap:2px 8px;width:100%;padding:4px 0;border:0;background:none;text-align:left;font-size:14px}
+.bars i{grid-column:1/3;display:block;height:6px;background:var(--own)}
+.bars small{text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+.mini{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;align-items:end;height:48px;margin:6px 0 2px;border-bottom:1px solid var(--ink)}
+.mini i{display:block;background:var(--own);opacity:.45;min-height:1px}
+.mini i.on{opacity:1}
+.mlab{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));font-size:13px;text-align:center;color:var(--soft);margin-bottom:8px}
+
+/* tallas a escala */
+.tallas{border-bottom:2px solid var(--ink);padding:0 max(2vw,16px) 14px;background:var(--bg)}
+#size{display:block;width:100%;height:260px}
+.sizetxt{margin:8px 0 0;font-size:16px;color:var(--ink)}
+
+.places h3{font-size:28px;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:5px 14px;border:1px solid var(--ink);border-radius:4px;background:var(--panel);text-align:left;line-height:1.15;font-size:18px;font-weight:600}
+.chips small{display:block;font:400 13px "Atkinson Hyperlegible",sans-serif;color:var(--soft)}
+.chips button:hover{border-color:var(--mag);color:var(--mag)}
+
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 44px;border-top:1px solid var(--line);background:var(--panel)}
+.notes h3{font-size:28px;margin-bottom:10px}
+.notes p{margin:0 0 12px;max-width:62ch}
+.ds{margin:0;padding-left:1.3em;font-size:14px;color:var(--soft)}
+.ds li{margin-bottom:4px}
+.steps{margin:0;padding-left:1.3em}
+.steps li{margin-bottom:10px}
+.steps li:first-child::marker{color:var(--mag)}
+.foot{font-size:14px;color:var(--soft);border-top:1px solid var(--line);padding-block:16px}
+.foot p{margin:0}
+
+.probe{display:none}
+.sea{color:var(--sea)}.mid{color:var(--mid)}.shelf{color:var(--shelf)}.land{color:var(--land)}.coast{color:var(--coast)}.grid{color:var(--grid)}.ink{color:var(--ink)}.mag{color:var(--mag)}.bgc{color:var(--bg)}
+
+@media(max-width:1000px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .mapbox{height:62vh;min-height:360px}
+  .panel{height:auto;border-left:0;border-top:2px solid var(--ink)}
+  .notes{grid-template-columns:minmax(0,1fr)}
+  .readout div:first-child{border-left:0;padding-left:0}
+}
+@media(max-width:600px){
+  .depth{display:none}
+  #size{height:180px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
