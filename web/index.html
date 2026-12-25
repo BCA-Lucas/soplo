@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cetáceos del Pacífico</title>
-<meta name="claude:search" content="Mapa interactivo de registros de ballenas, delfines y marsopas en todo el océano Pacífico, de Asia y Australia a América, con datos científicos abiertos de OBIS. Se elige una especie y un mes para ver en qué zonas se ha registrado y cuál es su mejor temporada, y se toca una zona para ver qué especies aparecen allí. Tiene el aspecto de una carta electrónica de navegación de puente, con veriles de profundidad, modo día y noche, lecturas de posición y escala, y la silueta de cada especie a escala junto a un barco de avistamiento.">
+<meta name="claude:search" content="Mapa interactivo de registros de ballenas, delfines y marsopas en todo el océano Pacífico, de Asia y Australia a América, con datos científicos abiertos de OBIS. Se elige una especie y un mes para ver, junto a las rutas de barcos y el riesgo de colisión, en qué zonas se ha registrado y cuál es su mejor temporada, y se toca una zona para ver qué especies aparecen allí. Tiene el aspecto de una carta electrónica de navegación de puente, con veriles de profundidad, modo día y noche, lecturas de posición y escala, y la silueta de cada especie a escala junto a un barco de avistamiento.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
@@ -40,6 +40,10 @@
   </section>
 
   <aside class="panel">
+    <div class="layers" id="layers" role="group" aria-label="Capa">
+      <button data-l="cet" aria-pressed="true">Cetáceos</button><button data-l="tra" aria-pressed="false">Tráfico</button><button data-l="rie" aria-pressed="false">Riesgo de colisión</button>
+    </div>
+    <label class="check" id="liveRow" hidden><input type="checkbox" id="live" checked> <span id="liveTxt">Barcos ahora</span></label>
     <div class="current">
       <h2 id="spName">Todas las especies</h2>
       <p class="sci" id="spSci"></p>
@@ -76,18 +80,20 @@
   <div>
     <h3>Cómo se cuenta</h3>
     <p>Cada celda mide medio grado (unos 55 km). Su color es el número de <b>días distintos</b> con al menos un registro de la especie en ese mes, sumando todos los años y todos los conjuntos de datos. Contar días y no registros evita que un hidrófono que graba miles de cantos en una jornada pese más que cien salidas en barco.</p>
+    <p><b>Riesgo de colisión</b> multiplica dos cosas relativas: cuánto se ha registrado la especie en la celda ese mes y la intensidad del tráfico comercial y de pasaje. Señala dónde coinciden, no cuántos choques hay; la velocidad del barco importa mucho (por encima de 10 nudos los golpes suelen ser mortales), por eso en la instantánea en vivo los barcos rápidos van en magenta.</p>
     <p><b>Más días no significa más ballenas.</b> Significa más ballenas <i>vistas</i>: el mapa refleja también dónde ha habido barcos, científicos y operadores mirando. Un hueco puede ser un océano sin nadie observando.</p>
   </div>
   <div>
     <h3>De dónde salen los datos</h3>
     <p id="credits">Registros del <a href="https://obis.org">Ocean Biodiversity Information System (OBIS)</a>, la base mundial de datos de biodiversidad marina de la UNESCO, que reúne campañas científicas, censos aéreos, redes de varamientos, hidrófonos, plataformas de ciencia ciudadana y también registros históricos de balleneros (1785–1978), que muestran dónde había ballenas antes de la caza industrial.</p>
     <ol class="ds" id="datasets"></ol>
+    <p>Tráfico: <a href="https://datacatalog.worldbank.org/search/dataset/0037580">Global Shipping Traffic Density</a> del Banco Mundial y el FMI (posiciones AIS horarias de 2015 a 2021, CC BY 4.0). Barcos en vivo: <a href="https://aisstream.io">AISStream.io</a>, red de receptores costeros: lejos de la costa casi no hay cobertura.</p>
   </div>
   <div>
     <h3>Lo que viene</h3>
     <ol class="steps">
-      <li><b>Mapa de cetáceos.</b> Esta página.</li>
-      <li><b>Tráfico marítimo.</b> Posiciones AIS de barcos superpuestas a estas zonas para ver dónde coinciden rutas y ballenas, y el riesgo de colisión.</li>
+      <li><b>Mapa de cetáceos.</b> Hecho.</li>
+      <li><b>Tráfico marítimo y riesgo de colisión.</b> Rutas de seis años de AIS cruzadas con los registros de cada especie y mes, más instantáneas de barcos en vivo.</li>
       <li><b>Bitácora a bordo.</b> App que funciona sin cobertura para apuntar avistamientos desde el barco y exportarlos en formato estándar.</li>
     </ol>
   </div>

@@ -18,6 +18,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Añadir la última instantánea AIS, si existe
+        run: |
+          git fetch --depth 1 origin datos-ais 2>/dev/null && git show FETCH_HEAD:ais_live.json > web/data/ais_live.json || echo "Sin instantánea AIS todavía"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

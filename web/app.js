@@ -34,10 +34,14 @@ const PLACES = [
 // naranja "barco propio" de las cartas electrónicas: no se confunde con el magenta de información
 const HEAT_L = ["#ffe0ad","#ffad5c","#ee7426","#c4431a","#7a1e0e"];
 const HEAT_D = ["#4d2f10","#8c5019","#c97b27","#efa641","#ffd68a"];
+// riesgo de colisión: rampa magenta, el color de aviso de las cartas
+const RISK_L = ["#f7d6ea","#e690c4","#cc4497","#99116e","#5c0042"];
+const RISK_D = ["#3d1233","#701c5b","#a93281","#d85eaa","#ffb3de"];
 
 const cv = $("map"), ctx = cv.getContext("2d");
 let D = null, land = null, landPath = null, bathy = null, bathyPaths = null, SP = [], byId = new Map();
-const st = {sp:null, group:"all", m:0, ac:false, cell:null, q:""};
+const st = {sp:null, group:"all", m:0, ac:false, cell:null, q:"", layer:"cet", live:true};
+let ships = null, shipsImg = null, shipsTint = null, live = null;
 const view = {cx:0, cy:0, k:1};
 let fitK = 1, W = 0, H = 0, dpr = 1, colors = {}, scale = {max:1}, groupCache = {}, playT = null;
 
@@ -57,13 +61,65 @@ function readColors() {
   const g = id => getComputedStyle($(id)).color;
   colors = {mid:g("cMid"), shelf:g("cShelf"), sea:g("cSea"), land:g("cLand"), coast:g("cCoast"), grid:g("cGrid"), ink:g("cInk"), mag:g("cMag"), bg:g("cBg")};
   const [r, gg, b] = colors.bg.match(/[\d.]+/g).map(Number);
-  colors.heat = (r + gg + b) / 3 < 100 ? HEAT_D : HEAT_L;
-  $("lgBar").style.background = `linear-gradient(90deg,${colors.heat.join(",")})`;
+  const dark = (r + gg + b) / 3 < 100;
+  colors.heat = dark ? HEAT_D : HEAT_L; colors.risk = dark ? RISK_D : RISK_L;
+  colors.dark = dark;
+  tintShips(); legend();
 }
-function heat(t) {
-  const h = colors.heat, x = Math.min(1, Math.max(0, t)) * (h.length - 1), i = Math.min(h.length - 2, Math.floor(x)), f = x - i;
+function heat(t, h = colors.heat) {
+  const x = Math.min(1, Math.max(0, t)) * (h.length - 1), i = Math.min(h.length - 2, Math.floor(x)), f = x - i;
   const a = h[i].match(/\w\w/g).map(v => parseInt(v, 16)), b = h[i + 1].match(/\w\w/g).map(v => parseInt(v, 16));
   return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * f)).join(",")})`;
+}
+
+// tráfico: la imagen en gris pasa a transparencia teñida con el color de tinta del tema
+function tintShips() {
+  if (!shipsImg) return;
+  const c = document.createElement("canvas"); c.width = shipsImg.width; c.height = shipsImg.height;
+  const x = c.getContext("2d"); x.drawImage(shipsImg, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), px = d.data;
+  const [r, g, b] = (colors.dark ? "#9fb6c4" : "#22343d").match(/\w\w/g).map(v => parseInt(v, 16));
+  for (let i = 0; i < px.length; i += 4) { const a = px[i]; px[i] = r; px[i + 1] = g; px[i + 2] = b; px[i + 3] = a; }
+  x.putImageData(d, 0, 0); shipsTint = c;
+}
+function drawShips(alpha) {
+  if (!shipsTint) return;
+  // la imagen es equirectangular (0,1°): se dibuja por franjas de 1° para pasarla a Mercator
+  const n = shipsTint.height, w = shipsTint.width, [xa] = toScreen(100, 0), [xb] = toScreen(300, 0);
+  ctx.globalAlpha = alpha;
+  for (let r = 0; r < n; r += 20) {
+    const [, ya] = toScreen(0, 62 - r * 0.1), [, yb] = toScreen(0, 62 - (r + 20) * 0.1);
+    if (yb < 0 || ya > H) continue;
+    ctx.drawImage(shipsTint, 0, r, w, 20, Math.round(xa), Math.floor(ya), Math.round(xb - xa), Math.ceil(yb) - Math.floor(ya));
+  }
+  ctx.globalAlpha = 1;
+}
+function drawLive() {
+  if (!live || !st.live || st.layer === "cet") return;
+  const ink = colors.ink;
+  for (const [lon, lat, sog, cog] of live.barcos) {
+    const [x, y] = toScreen(lon, lat);
+    if (x < -5 || x > W + 5 || y < -5 || y > H + 5) continue;
+    const fast = sog != null && sog > 10, a = rad(cog ?? 0);
+    ctx.fillStyle = fast ? colors.mag : ink;
+    ctx.beginPath();
+    if (cog == null || sog == null || sog < 0.5) { ctx.arc(x, y, 2, 0, 7); }
+    else {
+      const s = fast ? 5 : 4, sn = Math.sin(a), cs = Math.cos(a);
+      ctx.moveTo(x + sn * s * 1.6, y - cs * s * 1.6);
+      ctx.lineTo(x - sn * s + cs * s * 0.7, y + cs * s + sn * s * 0.7);
+      ctx.lineTo(x - sn * s - cs * s * 0.7, y + cs * s - sn * s * 0.7);
+    }
+    ctx.fill();
+  }
+}
+function legend() {
+  const L = st.layer;
+  $("lgBar").style.background = L === "tra" ? `linear-gradient(90deg,transparent,${colors.dark ? "#9fb6c4" : "#22343d"})`
+    : `linear-gradient(90deg,${(L === "rie" ? colors.risk : colors.heat).join(",")})`;
+  if (L === "tra") { $("lgLo").textContent = "poco tráfico"; $("lgHi").textContent = "rutas principales"; }
+  if (L === "rie") { $("lgLo").textContent = "riesgo bajo"; $("lgHi").textContent = "alto"; }
+  if (L === "cet") lastKey = "";
 }
 
 // ---- datos ----
@@ -118,6 +174,21 @@ function cellSum(ix, iy, f, fn) {
   const t = new Float32Array(26);
   for (let x = ix * f; x < ix * f + f; x++) for (let y = iy * f; y < iy * f + f; y++) fn(x * 1000 + y, t);
   return t;
+}
+// riesgo = presencia de la especie (log, relativa) × índice de tráfico de la celda; máximo por bloque
+function riskBlocks(f) {
+  const vs = [];
+  for (const a of current().values()) { const v = val(a, st.m); if (v) vs.push(v); }
+  vs.sort((x, y) => x - y);
+  const wmax = Math.log1p(vs.length ? Math.max(2, vs[Math.floor(vs.length * 0.98)]) : 1), out = new Map();
+  for (const [k, a] of current()) {
+    const v = val(a, st.m), sh = ships?.get(k); if (!v || !sh) continue;
+    const r = Math.min(1, Math.log1p(v) / wmax) * sh / 100;
+    if (r < 0.02) continue;
+    const bk = Math.floor(Math.floor(k / 1000) / f) * 1000 + Math.floor((k % 1000) / f);
+    out.set(bk, Math.max(out.get(bk) || 0, r));
+  }
+  return out;
 }
 let lastKey = "";
 function updateScale(b, f) {
@@ -185,15 +256,17 @@ function render() {
   for (let lat = -60; lat <= 70; lat += 10) { const [, y] = toScreen(0, lat); ctx.moveTo(0, y); ctx.lineTo(W, y); }
   ctx.stroke();
   // celdas
-  if (D) {
-    const f = factor(), b = blocks(f), res = D.res * f;
-    updateScale(b, f);
+  if (st.layer !== "cet") drawShips(st.layer === "tra" ? 1 : 0.45);
+  if (D && st.layer !== "tra") {
+    const f = factor(), res = D.res * f, risk = st.layer === "rie";
+    const b = risk ? riskBlocks(f) : blocks(f);
+    if (!risk) updateScale(b, f);
     const lmax = Math.log1p(scale.max);
     T();
     for (const [key, v] of b) {
       const ix = Math.floor(key / 1000), iy = key % 1000, lon = D.lon0 + ix * res, lat = D.lat0 + iy * res;
       const x = rad(lon), y = merc(lat);
-      ctx.fillStyle = heat(0.12 + 0.88 * Math.log1p(v) / lmax);
+      ctx.fillStyle = risk ? heat(0.25 + 0.75 * Math.sqrt(v), colors.risk) : heat(0.12 + 0.88 * Math.log1p(v) / lmax);
       ctx.fillRect(x, y, rad(res), merc(lat + res) - y);
     }
   }
@@ -204,6 +277,7 @@ function render() {
     ctx.strokeStyle = colors.coast; ctx.lineWidth = 0.8 / view.k; ctx.stroke(landPath);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawLive();
   // celda elegida
   if (st.cell && D) {
     const [ix, iy] = st.cell, lon = D.lon0 + ix * D.res, lat = D.lat0 + iy * D.res, f = st.cellF;
@@ -319,7 +393,8 @@ function renderHead() {
   $("allYear").setAttribute("aria-pressed", st.m === 0);
   // hallazgo: celdas con más días
   const top = [];
-  for (const [k, a] of current()) { const v = val(a, st.m); if (v) top.push([v, k]); }
+  if (st.layer === "rie") { for (const [k, r] of riskBlocks(1)) top.push([r, k]); }
+  else for (const [k, a] of current()) { const v = val(a, st.m); if (v) top.push([v, k]); }
   top.sort((a, b) => b[0] - a[0]);
   const names = [];
   for (const [, k] of top) {
@@ -329,7 +404,12 @@ function renderHead() {
     if (names.length === 3) break;
   }
   const best = tot.indexOf(mx);
-  $("finding").innerHTML = top.length
+  const when = st.m ? `En ${MES[st.m]}` : "En todo el año";
+  $("finding").innerHTML = st.layer === "tra"
+    ? `Rutas de barcos comerciales y de pasaje, según seis años de posiciones AIS (2015–2021).${live ? ` Encima, los barcos captados en la última instantánea: <b>${fmt(live.barcos.length)}</b>.` : ""}`
+    : st.layer === "rie"
+    ? (top.length ? `${when}, donde más coinciden ${esc(s ? common(s).toLowerCase() : "cetáceos")} y tráfico: <b>${names.map(esc).join("</b>, <b>")}</b>.` : `${when} no hay zonas donde coincidan registros y rutas.`)
+    : top.length
     ? `${st.m ? `En ${MES[st.m]}` : "En todo el año"}, más días de registro en <b>${names.map(esc).join("</b>, <b>")}</b>.${st.m === 0 && mx > 1 ? ` Mes con más registros: <b>${MES[best]}</b>.` : ""}`
     : `Sin registros ${st.m ? `en ${MES[st.m]}` : ""}${st.ac ? "" : " por observación directa; prueba a incluir detecciones acústicas"}.`;
 }
@@ -341,6 +421,16 @@ function renderList() {
   $("species").innerHTML = list.map(s => `<li><button data-sp="${s.id}" aria-current="${st.sp === s.id}"><b>${esc(common(s))}</b><em>${esc(s.sci)}</em><small>${fmt(days(s))} días</small></button></li>`).join("") || "<li>Ninguna coincide.</li>";
   $("groups").innerHTML = [["all", "Todas"], ["mysti", "Ballenas"], ["odonto", "Dentados"]].map(([g, n]) =>
     `<button data-g="${g}" aria-pressed="${st.group === g && st.sp == null}">${n}</button>`).join("");
+}
+function trafficAt(ix, iy, f) {
+  let m = 0;
+  for (let x = ix; x < ix + f; x++) for (let y = iy; y < iy + f; y++) m = Math.max(m, ships.get(x * 1000 + y) || 0);
+  return m;
+}
+function riskAt(ix, iy, f) {
+  let m = 0; const rb = riskBlocks(1);
+  for (let x = ix; x < ix + f; x++) for (let y = iy; y < iy + f; y++) m = Math.max(m, rb.get(x * 1000 + y) || 0);
+  return m;
 }
 function showCell(place) {
   const box = $("cell");
@@ -358,6 +448,7 @@ function showCell(place) {
   box.innerHTML = `<button class="close" id="cellX" aria-label="Cerrar">×</button>
     <h4>${place ? esc(place.n) : coord(lat, lon)}</h4>
     <p>${place ? esc(place.s) + " · " : ""}zona de ${String(size).replace(".", ",")}° centrada en ${coord(lat, lon)}</p>
+    ${ships ? `<p class="trafico">Tráfico: índice <b>${trafficAt(ix, iy, f)}</b> de 100${st.layer === "rie" ? `; riesgo <b>${Math.round(riskAt(ix, iy, f) * 100)}</b> de 100` : ""}.</p>` : ""}
     <p>Días por mes, ${esc(label)}:</p>
     <div class="mini">${months.map((v, i) => `<i class="${v === mx && v > 0 ? "on" : ""}" style="height:${(v / mx * 100).toFixed(1)}%" title="${MES[i + 1]}: ${fmt(v)}"></i>`).join("")}</div>
     <div class="mlab">${MES3.slice(1).map(x => `<span>${x}</span>`).join("")}</div>
@@ -421,6 +512,22 @@ function refresh() { renderHead(); renderList(); if (st.cell) showCell(); draw()
 
 $("months").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { stopPlay(); st.m = +b.dataset.m; refresh(); } });
 $("allYear").onclick = () => { stopPlay(); st.m = 0; refresh(); };
+$("layers").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  st.layer = b.dataset.l;
+  const hn = Object.keys(HASH).find(k => HASH[k] === st.layer);
+  if (location.hash.slice(1) !== hn) history.replaceState(null, "", "#" + hn);
+  for (const x of $("layers").children) x.setAttribute("aria-pressed", x === b);
+  $("liveRow").hidden = !live || st.layer === "cet";
+  legend(); refresh();
+});
+const HASH = {cetaceos:"cet", trafico:"tra", riesgo:"rie"};
+function fromHash() {
+  const l = HASH[location.hash.slice(1)];
+  if (l) $("layers").querySelector(`[data-l="${l}"]`).click();
+}
+addEventListener("hashchange", fromHash);
+$("live").onchange = e => { st.live = e.target.checked; draw(); };
 $("acoustic").onchange = e => { st.ac = e.target.checked; refresh(); };
 $("search").oninput = e => { st.q = e.target.value; renderList(); };
 const pick = e => { const b = e.target.closest("button[data-sp]"); if (b) { st.sp = +b.dataset.sp; refresh(); } };
@@ -453,11 +560,23 @@ readColors();
     ]);
     land = l; D = d; buildLand(); prepare();
     if (bathy) bathyPaths = [ringsPath(bathy[200]), ringsPath(bathy[2000])];
+    // tráfico (Banco Mundial/FMI) e instantánea AIS en vivo, si la hay
+    getJSON("data/ships.json").then(j => {
+      ships = new Map(); for (let i = 0; i < j.c.length; i += 3) ships.set(j.c[i] * 1000 + j.c[i + 1], j.c[i + 2]);
+      refresh();
+    }).catch(() => {});
+    const im = new Image(); im.onload = () => { shipsImg = im; tintShips(); draw(); }; im.src = "data/ships.png";
+    getJSON("data/ais_live.json").then(j => {
+      live = j;
+      const d = new Date(j.generado.replace("Z", ":00Z"));
+      $("liveTxt").textContent = `Barcos ahora: instantánea del ${d.toLocaleString("es", {day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"})}, ${fmt(j.barcos.length)} barcos`;
+      $("liveRow").hidden = st.layer === "cet"; draw();
+    }).catch(() => {});
     const n = SP.reduce((t, s) => t + s.n, 0), y1 = Math.max(...SP.map(s => s.y1));
     $("stats").innerHTML = `${fmt(n)} registros, ${SP.length} especies`;
     $("loading").hidden = true;
     st.sp = SP.find(s => s.sci === "Megaptera novaeangliae")?.id ?? null; st.m = 2;
-    refresh();
+    refresh(); fromHash();
     try {
       const ds = await getJSON("data/datasets.json");
       $("datasets").innerHTML = ds.map(x => `<li><a href="https://obis.org/dataset/${esc(x.id)}">${esc(x.title)}</a> · ${fmt(x.n)} registros</li>`).join("");

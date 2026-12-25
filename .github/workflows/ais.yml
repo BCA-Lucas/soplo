@@ -1,0 +1,45 @@
+name: Instantánea de tráfico AIS
+on:
+  schedule:
+    - cron: "17 */6 * * *"   # cada 6 horas
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    env:
+      AISSTREAM_KEY: ${{ secrets.AISSTREAM_KEY }}
+    steps:
+      - name: Sin clave, no hay instantánea
+        if: env.AISSTREAM_KEY == ''
+        run: echo "Falta el secreto AISSTREAM_KEY en el repositorio; no se hace nada."
+      - uses: actions/checkout@v4
+        if: env.AISSTREAM_KEY != ''
+      - uses: actions/setup-python@v5
+        if: env.AISSTREAM_KEY != ''
+        with:
+          python-version: "3.12"
+      - name: Escuchar AIS 10 minutos
+        if: env.AISSTREAM_KEY != ''
+        run: |
+          pip install websockets
+          python3 scripts/ais_snapshot.py 10
+      - name: Guardar en la rama datos-ais (sin historial)
+        if: env.AISSTREAM_KEY != ''
+        run: |
+          cp web/data/ais_live.json /tmp/ais_live.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan datos-ais
+          git rm -rfq .
+          cp /tmp/ais_live.json ais_live.json
+          git add ais_live.json
+          git commit -qm "Instantánea AIS"
+          git push -fq origin datos-ais
+      - name: Volver a publicar la web
+        if: env.AISSTREAM_KEY != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main

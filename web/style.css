@@ -57,6 +57,13 @@ button{cursor:pointer}
 .loading[hidden]{display:none}
 
 .panel{background:var(--panel);border-left:2px solid var(--ink);padding:18px 18px 24px;height:min(74vh,800px);min-height:440px;overflow-y:auto}
+.layers{display:grid;grid-template-columns:repeat(3,auto);border:2px solid var(--ink);border-radius:4px;overflow:hidden;margin-bottom:14px}
+.layers button{min-height:44px;padding:0 8px;border:0;border-right:1px solid var(--ink);background:none;font:600 17px/1.1 "Saira Condensed",sans-serif}
+.layers button:last-child{border-right:0}
+.layers button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+#liveRow{margin:-6px 0 8px}
+#liveRow[hidden]{display:none}
+.trafico b{color:var(--ink)}
 .current h2{font-size:34px}
 .sci{margin:2px 0 0;font-style:italic;color:var(--soft);font-size:15px}
 .finding{margin:10px 0 16px;font-size:15px}
