@@ -10,8 +10,8 @@ RAW = os.path.join(ROOT, "data", "raw")
 WEB = os.path.join(ROOT, "web", "data")
 os.makedirs(WEB, exist_ok=True)
 RES = 0.5
-LON0, LAT0 = 100, -60   # longitudes "envueltas": 100°E … 300° (= 60°O), sin corte en el antimeridiano
-FILES = ["obis_cetacea.jsonl", "obis_cetacea_oeste.jsonl"]
+LON0, LAT0 = -100, -60   # Atlántico: 100° O … 40° E, 60° S … 82° N
+FILES = ["obis_cetacea_atlantico.jsonl"]
 
 days = collections.defaultdict(set)      # (sp, ix, iy, m, kind) -> {(date, ds)}
 names = {}
@@ -39,8 +39,7 @@ for r in records():
         skipped["sin mes"] += 1; continue
     if not sp: skipped["sin especie"] += 1; continue
     if lat is None or lon is None or not (1 <= m <= 12): skipped["sin coords"] += 1; continue
-    if lon < 0: lon += 360
-    if not (-60 <= lat < 62 and 100 <= lon < 300): skipped["fuera"] += 1; continue
+    if not (-60 <= lat < 82 and -100 <= lon < 40): skipped["fuera"] += 1; continue
     ix, iy = int((lon - LON0) / RES), int((lat - LAT0) / RES)
     kind = 1 if r.get("basisOfRecord") == "MachineObservation" else 0
     date = ed[:10] if len(ed) >= 10 else f"{r.get('year')}-{m}"
@@ -51,7 +50,8 @@ for r in records():
     i = info[sp]; i["n"] += 1
     y = r.get("year") or ed[:4]
     try:
-        y = int(y); i["y0"] = min(i["y0"], y); i["y1"] = max(i["y1"], y)
+        y = int(y)
+        if y >= 1700: i["y0"] = min(i["y0"], y); i["y1"] = max(i["y1"], y)
     except ValueError:
         pass
     datasets[r.get("dataset_id")] += 1

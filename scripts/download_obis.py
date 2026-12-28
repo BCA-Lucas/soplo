@@ -14,9 +14,19 @@ POLY_W = [(180,-60),(146.9,-60),(146.9,-43.6),(146.5,-39),(149,-37),(151,-33),(1
           (146,-19),(145,-15),(142.5,-10.7),(141,-6),(135,-3),(131,-1),(127,1),(125,7.5),(122.5,13),
           (121.5,18),(121,23.5),(119.5,26),(120,30),(118,37),(119,40),(128,42),(135,45),(138,50),
           (140,57),(140,60),(150,62),(180,62),(180,-60)]
+# Atlántico: de la costa este de América (vértices en tierra, excluye el Pacífico) a Europa y África
+# hasta 20° E (límite con el Índico). Incluye golfo de México, Caribe, Mediterráneo, mar del Norte,
+# mares de Noruega y Barents, Groenlandia e Islandia. Excluye el Báltico y el mar Negro.
+POLY_A = [(-67,-60),(20,-60),(20,-34.8),(20,-20),(15,0),(10,10),(0,10),(-8,25),(-3,30),(10,28),
+          (20,28),(31,30),(36,33),(37,36),(33,38),(30,40),(26,42),(22,44),(15,47),(10,48),(9.5,55),
+          (9.5,56.5),(12,59),(12,62),(14,65),(18,68),(25,69),(32,69),(40,68),(40,82),(-75,82),
+          (-75,70),(-78,65),(-78,62),(-75,55),(-75,47),(-80,43),(-80,40),(-84,34),(-90,32),(-98,30),
+          (-99,21),(-95,17.3),(-91,16),(-88,14.5),(-85.5,12),(-83.5,9.8),(-80.5,8.3),(-79.5,9.1),
+          (-77.5,7.5),(-77,4),(-78,-3),(-75,-10),(-70,-18),(-70,-25),(-70,-40),(-71,-50),(-68,-55),(-67,-60)]
 REGION = sys.argv[1] if len(sys.argv) > 1 else "este"
-POLY = POLY if REGION == "este" else POLY_W
-OUT = os.path.join(ROOT, "data", "raw", "obis_cetacea.jsonl" if REGION == "este" else "obis_cetacea_oeste.jsonl")
+POLY = {"este": POLY, "oeste": POLY_W, "atlantico": POLY_A}[REGION]
+OUT = os.path.join(ROOT, "data", "raw", {"este": "obis_cetacea.jsonl", "oeste": "obis_cetacea_oeste.jsonl",
+                                         "atlantico": "obis_cetacea_atlantico.jsonl"}[REGION])
 WKT = "POLYGON((" + ",".join(f"{x} {y}" for x, y in POLY) + "))"
 FIELDS = "id,speciesid,scientificName,decimalLatitude,decimalLongitude,eventDate,month,year,basisOfRecord,dataset_id"
 

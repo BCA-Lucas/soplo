@@ -1,8 +1,8 @@
-"""Veriles de 200 m y 2000 m (Natural Earth 10m bathymetry) recortados al Pacífico,
-con longitudes envueltas como en land.py y simplificados (Douglas-Peucker, 0,04°)."""
+"""Veriles de 200 m y 2000 m (Natural Earth 10m bathymetry) recortados al Atlántico
+(sin envolver longitudes) y simplificados (Douglas-Peucker, 0,04°)."""
 import json, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-X0, X1, Y0, Y1 = 60, 340, -63, 72
+X0, X1, Y0, Y1 = -115, 60, -63, 85
 TOL = 0.04
 
 def dp(pts, tol):
@@ -31,8 +31,6 @@ for name, depth in (("K_200", 200), ("I_2000", 2000)):
     rs = []
     for f in g["features"]:
         for ring in rings(f["geometry"]):
-            if sum(p[0] for p in ring) / len(ring) < -20:
-                ring = [(x + 360, y) for x, y in ring]
             xs = [p[0] for p in ring]; ys = [p[1] for p in ring]
             if max(xs) < X0 or min(xs) > X1 or max(ys) < Y0 or min(ys) > Y1: continue
             h = len(ring) // 2          # anillo cerrado: simplificar cada mitad por separado

@@ -3,34 +3,30 @@ const $ = id => document.getElementById(id);
 const MES = ["Todo el año","enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const MES3 = ["","E","F","M","A","M","J","J","A","S","O","N","D"];
 const PLACES = [
-  {n:"Sudeste de Alaska", s:"Juneau, EE. UU.", lon:-134.6, lat:58.2},
-  {n:"Mar de los Salish", s:"Victoria y San Juan, Canadá y EE. UU.", lon:-123.3, lat:48.5},
-  {n:"Bahía de Monterey", s:"California, EE. UU.", lon:-122.0, lat:36.8},
-  {n:"Canal de Santa Bárbara", s:"California, EE. UU.", lon:-119.8, lat:34.2},
-  {n:"Laguna San Ignacio", s:"Baja California Sur, México", lon:-113.2, lat:26.8},
-  {n:"Golfo de California", s:"Loreto, México", lon:-111.2, lat:26.0},
-  {n:"Cabo San Lucas", s:"Baja California Sur, México", lon:-109.9, lat:22.9},
-  {n:"Bahía de Banderas", s:"Jalisco y Nayarit, México", lon:-105.4, lat:20.7},
-  {n:"Maui", s:"Hawái, EE. UU.", lon:-156.6, lat:20.8},
-  {n:"Bahía Ballena", s:"Uvita, Costa Rica", lon:-83.8, lat:9.1},
-  {n:"Golfo de Chiriquí", s:"Panamá", lon:-82.0, lat:7.7},
-  {n:"Nuquí y Bahía Solano", s:"Chocó, Colombia", lon:-77.4, lat:5.9},
-  {n:"Puerto López", s:"Manabí, Ecuador", lon:-80.9, lat:-1.6},
-  {n:"Galápagos", s:"Ecuador", lon:-90.5, lat:-0.6},
-  {n:"Golfo Corcovado", s:"Chiloé, Chile", lon:-73.3, lat:-43.4},
-  {n:"Estrecho de Magallanes", s:"Isla Carlos III, Chile", lon:-72.6, lat:-53.8},
-  {n:"Moorea", s:"Polinesia Francesa", lon:-149.8, lat:-17.5},
-  {n:"Vava'u", s:"Tonga", lon:-174.0, lat:-18.6},
-  {n:"Kaikōura", s:"Nueva Zelanda", lon:173.7, lat:-42.4},
-  {n:"Golfo de Hauraki", s:"Auckland, Nueva Zelanda", lon:175.0, lat:-36.6},
-  {n:"Bahía Hervey", s:"Queensland, Australia", lon:152.9, lat:-25.2},
-  {n:"Gran Barrera de Coral", s:"Port Douglas, Australia", lon:145.9, lat:-16.2},
-  {n:"Okinawa", s:"Islas Kerama, Japón", lon:127.3, lat:26.2},
-  {n:"Ogasawara", s:"Japón", lon:142.2, lat:27.1},
-  {n:"Shiretoko", s:"Rausu, Hokkaido, Japón", lon:145.3, lat:44.0},
-  {n:"Hualien", s:"Taiwán", lon:121.7, lat:24.0},
-  {n:"Islas del Comandante", s:"Kamchatka, Rusia", lon:166.0, lat:55.2}
-].map(p => ({...p, lon:p.lon < 0 ? p.lon + 360 : p.lon}));
+  {n:"Svalbard", s:"Isfjorden, Noruega", lon:15.6, lat:78.2},
+  {n:"Tromsø", s:"Fiordos del norte, Noruega", lon:19.0, lat:69.7},
+  {n:"Andenes", s:"Vesterålen, Noruega", lon:16.1, lat:69.3},
+  {n:"Húsavík", s:"Islandia", lon:-17.3, lat:66.05},
+  {n:"Reikiavik", s:"Bahía de Faxaflói, Islandia", lon:-22.0, lat:64.2},
+  {n:"Hébridas", s:"Escocia", lon:-6.6, lat:56.6},
+  {n:"Golfo de Vizcaya", s:"Ferris Santander y Bilbao", lon:-4.0, lat:44.5},
+  {n:"Rías Baixas", s:"Galicia, España", lon:-8.9, lat:42.3},
+  {n:"Santuario Pelagos", s:"Mar de Liguria, Italia y Francia", lon:8.5, lat:43.6},
+  {n:"Estrecho de Gibraltar", s:"Tarifa, España", lon:-5.6, lat:36.0},
+  {n:"Azores", s:"Pico y Faial, Portugal", lon:-28.4, lat:38.4},
+  {n:"Madeira", s:"Portugal", lon:-16.9, lat:32.6},
+  {n:"Tenerife", s:"Los Cristianos, Canarias", lon:-16.75, lat:28.0},
+  {n:"Cabo Verde", s:"Boa Vista", lon:-22.8, lat:16.1},
+  {n:"Hermanus", s:"Sudáfrica", lon:19.24, lat:-34.42},
+  {n:"Tadoussac", s:"Río San Lorenzo, Canadá", lon:-69.7, lat:48.1},
+  {n:"Bahía de Fundy", s:"Canadá", lon:-66.4, lat:44.6},
+  {n:"Stellwagen Bank", s:"Cape Cod, EE. UU.", lon:-70.3, lat:42.3},
+  {n:"Cabo Hatteras", s:"Carolina del Norte, EE. UU.", lon:-75.5, lat:35.2},
+  {n:"Bahía de Samaná", s:"República Dominicana", lon:-69.3, lat:19.2},
+  {n:"Dominica", s:"Caribe", lon:-61.4, lat:15.4},
+  {n:"Abrolhos", s:"Bahía, Brasil", lon:-38.7, lat:-17.96},
+  {n:"Península Valdés", s:"Chubut, Argentina", lon:-64.3, lat:-42.6}
+];
 // naranja "barco propio" de las cartas electrónicas: no se confunde con el magenta de información
 const HEAT_L = ["#ffe0ad","#ffad5c","#ee7426","#c4431a","#7a1e0e"];
 const HEAT_D = ["#4d2f10","#8c5019","#c97b27","#efa641","#ffd68a"];
@@ -85,10 +81,10 @@ function tintShips() {
 function drawShips(alpha) {
   if (!shipsTint) return;
   // la imagen es equirectangular (0,1°): se dibuja por franjas de 1° para pasarla a Mercator
-  const n = shipsTint.height, w = shipsTint.width, [xa] = toScreen(100, 0), [xb] = toScreen(300, 0);
+  const n = shipsTint.height, w = shipsTint.width, [xa] = toScreen(-100, 0), [xb] = toScreen(40, 0);
   ctx.globalAlpha = alpha;
   for (let r = 0; r < n; r += 20) {
-    const [, ya] = toScreen(0, 62 - r * 0.1), [, yb] = toScreen(0, 62 - (r + 20) * 0.1);
+    const [, ya] = toScreen(0, 82 - r * 0.1), [, yb] = toScreen(0, 82 - (r + 20) * 0.1);
     if (yb < 0 || ya > H) continue;
     ctx.drawImage(shipsTint, 0, r, w, 20, Math.round(xa), Math.floor(ya), Math.round(xb - xa), Math.ceil(yb) - Math.floor(ya));
   }
@@ -219,8 +215,8 @@ function buildLand() {
   }
 }
 function fit() {
-  const x0 = rad(108), x1 = rad(292), y0 = merc(-57), y1 = merc(61);
-  // en pantallas estrechas no encajar todo el ancho: mejor un Pacífico legible que se arrastra
+  const x0 = rad(-98), x1 = rad(38), y0 = merc(-56), y1 = merc(79);
+  // en pantallas estrechas no encajar todo el ancho: mejor un océano legible que se arrastra
   const kw = W / (x1 - x0), kh = H / (y1 - y0);
   fitK = Math.min(kh, Math.max(kw, kh * 0.75)) * 0.96;
   Object.assign(view, {cx:(x0 + x1) / 2, cy:(y0 + y1) / 2, k:fitK});
@@ -252,8 +248,8 @@ function render() {
   // retícula
   ctx.strokeStyle = colors.grid; ctx.lineWidth = 1;
   ctx.beginPath();
-  for (let lon = 60; lon <= 340; lon += 10) { const [x] = toScreen(lon, 0); ctx.moveTo(x, 0); ctx.lineTo(x, H); }
-  for (let lat = -60; lat <= 70; lat += 10) { const [, y] = toScreen(0, lat); ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  for (let lon = -120; lon <= 60; lon += 10) { const [x] = toScreen(lon, 0); ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+  for (let lat = -60; lat <= 80; lat += 10) { const [, y] = toScreen(0, lat); ctx.moveTo(0, y); ctx.lineTo(W, y); }
   ctx.stroke();
   // celdas
   if (st.layer !== "cet") drawShips(st.layer === "tra" ? 1 : 0.45);
@@ -288,10 +284,10 @@ function render() {
   // rótulos de retícula
   ctx.font = "500 13px 'Saira Condensed', sans-serif"; ctx.fillStyle = colors.ink; ctx.globalAlpha = 0.6;
   ctx.textBaseline = "middle"; ctx.textAlign = "right";
-  for (let lat = -60; lat <= 70; lat += 10) { const [, y] = toScreen(0, lat); if (y > 14 && y < H - 14) ctx.fillText(lat === 0 ? "Ecuador" : `${Math.abs(lat)}° ${lat > 0 ? "N" : "S"}`, W - 8, y - 8); }
+  for (let lat = -60; lat <= 80; lat += 10) { const [, y] = toScreen(0, lat); if (y > 14 && y < H - 14) ctx.fillText(lat === 0 ? "Ecuador" : `${Math.abs(lat)}° ${lat > 0 ? "N" : "S"}`, W - 8, y - 8); }
   ctx.textAlign = "center"; ctx.textBaseline = "top";
   const ls = view.k * rad(10) < 55 ? 20 : 10;
-  for (let lon = 60; lon <= 340; lon += ls) { const [x] = toScreen(lon, 0); if (x > 70 && x < W - 60) ctx.fillText(lon === 180 ? "180°" : lonTxt(lon, 0), x, 8); }
+  for (let lon = -120; lon <= 60; lon += ls) { const [x] = toScreen(lon, 0); if (x > 70 && x < W - 60) ctx.fillText(lon === 0 ? "0°" : lonTxt(lon, 0), x, 8); }
   ctx.globalAlpha = 1;
   // lugares
   ctx.font = "600 14px 'Saira Condensed', sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
@@ -569,7 +565,7 @@ readColors();
     getJSON("data/ais_live.json").then(j => {
       live = j;
       const d = new Date(j.generado.replace("Z", ":00Z"));
-      $("liveTxt").textContent = `Barcos ahora: instantánea del ${d.toLocaleString("es", {day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"})}, ${fmt(j.barcos.length)} barcos`;
+      $("liveTxt").textContent = `Barcos en Noruega ahora: instantánea del ${d.toLocaleString("es", {day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"})}, ${fmt(j.barcos.length)} barcos`;
       $("liveRow").hidden = st.layer === "cet"; draw();
     }).catch(() => {});
     const n = SP.reduce((t, s) => t + s.n, 0), y1 = Math.max(...SP.map(s => s.y1));

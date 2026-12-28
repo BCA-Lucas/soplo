@@ -1,79 +1,73 @@
-"""Instantánea de tráfico AIS en el Pacífico desde AISStream.io.
+"""Instantánea de tráfico AIS en vivo desde BarentsWatch (Kystverket, Noruega).
 
-Escucha el flujo durante unos minutos y guarda la última posición de cada barco
-(MMSI) en web/data/ais_live.json. Lo lanza una GitHub Action cada pocas horas.
+Pide la última posición de todos los barcos de la zona económica noruega, Svalbard y
+Jan Mayen (GET /v1/latest/combined) y la guarda en web/data/ais_live.json.
+Lo lanza una GitHub Action cada hora.
 
-La clave se lee de la variable de entorno AISSTREAM_KEY (secreto del repositorio
-en GitHub, o secrets.env en local). Nunca se escribe en el repositorio ni en la web.
+Credenciales (cliente de la "AIS API" creado en https://www.barentswatch.no/minside):
+  BW_CLIENT_ID      p. ej. tu.correo@ejemplo.com:soplo
+  BW_CLIENT_SECRET  la contraseña que elegiste al crear el cliente
+Se leen de variables de entorno (secretos del repositorio en GitHub) o de secrets.env en local.
+Nunca se escriben en el repositorio ni en la web.
 
-Uso: AISSTREAM_KEY=... python3 scripts/ais_snapshot.py [minutos]
+Datos abiertos de BarentsWatch: excluyen pesqueros de menos de 15 m y embarcaciones de recreo
+o vela de menos de 45 m. Licencia NLOD (Norwegian Licence for Open Government Data).
 """
-import asyncio, json, os, sys, time
-from datetime import datetime, timezone
-
-import websockets  # pip install websockets
+import json, os, urllib.parse, urllib.request
+from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "web", "data", "ais_live.json")
-MINUTES = float(sys.argv[1]) if len(sys.argv) > 1 else 10
-# AISStream usa [lat, lon] y longitudes de -180 a 180: dos cajas a cada lado del antimeridiano
-BOXES = [[[-60, 100], [62, 180]], [[-60, -180], [62, -66]]]
+TOKEN_URL = "https://id.barentswatch.no/connect/token"
+LATEST_URL = "https://live.ais.barentswatch.no/v1/latest/combined"
 
-def load_key():
-    key = os.environ.get("AISSTREAM_KEY")
-    if key:
-        return key.strip()
+def secret(name):
+    if os.environ.get(name):
+        return os.environ[name].strip()
     path = os.path.join(ROOT, "secrets.env")
     if os.path.exists(path):
         for line in open(path):
-            if line.startswith("AISSTREAM_KEY="):
+            if line.startswith(name + "="):
                 return line.split("=", 1)[1].strip().strip('"')
-    raise SystemExit("Falta AISSTREAM_KEY (variable de entorno o secrets.env)")
+    raise SystemExit(f"Falta {name} (variable de entorno o secrets.env)")
 
-# Tipo AIS (primer dígito de la decena) -> categoría que entiende cualquiera
+def token():
+    body = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": secret("BW_CLIENT_ID"),
+                                   "client_secret": secret("BW_CLIENT_SECRET"), "scope": "ais"}).encode()
+    req = urllib.request.Request(TOKEN_URL, data=body, headers={"Content-Type": "application/x-www-form-urlencoded"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)["access_token"]
+
 def category(t):
-    if not t:
-        return "otro"
+    # tipo AIS: 30 pesca, 36-37 recreo, 6x pasaje, 7x carga, 8x petrolero
+    if not isinstance(t, int): return "otro"
     if t == 30: return "pesca"
     if t in (36, 37): return "recreo"
-    d = t // 10
-    return {6: "pasaje", 7: "carga", 8: "petrolero"}.get(d, "otro")
+    return {6: "pasaje", 7: "carga", 8: "petrolero"}.get(t // 10, "otro")
 
-async def run():
-    ships, types, t0 = {}, {}, time.time()
-    sub = {"APIKey": load_key(), "BoundingBoxes": BOXES,
-           "FilterMessageTypes": ["PositionReport", "StandardClassBPositionReport", "ShipStaticData"]}
-    async with websockets.connect("wss://stream.aisstream.io/v0/stream", ping_interval=20) as ws:
-        await ws.send(json.dumps(sub))
-        while time.time() - t0 < MINUTES * 60:
-            try:
-                raw = await asyncio.wait_for(ws.recv(), timeout=30)
-            except asyncio.TimeoutError:
-                continue
-            m = json.loads(raw)
-            kind, meta = m.get("MessageType"), m.get("MetaData", {})
-            mmsi = meta.get("MMSI")
-            if not mmsi:
-                continue
-            body = m.get("Message", {}).get(kind, {})
-            if kind == "ShipStaticData":
-                types[mmsi] = body.get("Type")
-                continue
-            lat, lon = meta.get("latitude"), meta.get("longitude")
-            if lat is None or lon is None or abs(lat) > 90:
-                continue
-            sog = body.get("Sog")
-            ships[mmsi] = [round(lon + 360 if lon < 0 else lon, 3), round(lat, 3),
-                           round(sog, 1) if isinstance(sog, (int, float)) and sog < 102.3 else None,
-                           body.get("Cog"), (meta.get("ShipName") or "").strip()]
+def num(v, lim):
+    return round(v, 1) if isinstance(v, (int, float)) and 0 <= v < lim else None
+
+def main():
+    # solo barcos con posición en la última hora: es una foto de "ahora", no de las últimas 24 h
+    since = (datetime.now(timezone.utc) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    url = LATEST_URL + "?" + urllib.parse.urlencode({"modelType": "simple", "modelFormat": "json", "since": since})
+    req = urllib.request.Request(url, headers={"Authorization": "Bearer " + token()})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        rows = json.load(r)
     out = []
-    for mmsi, (lon, lat, sog, cog, name) in ships.items():
-        out.append([lon, lat, sog, round(cog) if isinstance(cog, (int, float)) and cog < 360 else None,
-                    category(types.get(mmsi)), name[:30]])
-    doc = {"generado": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
-           "minutos": MINUTES, "barcos": out}
+    for v in rows:
+        lat, lon = v.get("latitude"), v.get("longitude")
+        if not isinstance(lat, (int, float)) or not isinstance(lon, (int, float)) or abs(lat) > 90:
+            continue
+        cog = num(v.get("courseOverGround"), 360)
+        out.append([round(lon, 3), round(lat, 3), num(v.get("speedOverGround"), 102.3),
+                    round(cog) if cog is not None else None, category(v.get("shipType")),
+                    (v.get("name") or "").strip()[:30]])
+    doc = {"generado": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "fuente": "BarentsWatch",
+           "barcos": out}
     with open(OUT, "w") as f:
         json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"{len(out)} barcos en {MINUTES} min -> {OUT}")
+    print(f"{len(out)} barcos -> {OUT}")
 
-asyncio.run(run())
+main()

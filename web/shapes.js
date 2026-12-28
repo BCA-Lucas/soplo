@@ -66,7 +66,9 @@ const LEN = {
   "Mesoplodon grayi":5.5, "Mesoplodon layardii":6, "Indopacetus pacificus":7, "Hyperoodon planifrons":7,
   "Tasmacetus shepherdi":7, "Sousa sahulensis":2.6, "Sousa chinensis":2.6, "Neophocaena asiaeorientalis":1.9,
   "Neophocaena phocaenoides":1.9, "Orcaella brevirostris":2.6, "Orcaella heinsohni":2.6, "Sotalia guianensis":2,
-  "Pontoporia blainvillei":1.6
+  "Pontoporia blainvillei":1.6, "Lagenorhynchus albirostris":3, "Leucopleurus acutus":2.5,
+  "Lagenorhynchus acutus":2.5, "Hyperoodon ampullatus":8.5, "Mesoplodon bidens":5, "Mesoplodon europaeus":4.8,
+  "Mesoplodon mirus":5.3, "Sousa teuszii":2.6, "Cephalorhynchus heavisidii":1.7, "Sotalia fluviatilis":1.5, "Sousa plumbea":2.8
 };
 window.SHAPES = {
   get(sci) { return S[BY_GENUS[sci.split(" ")[0]] || "delfin"]; },

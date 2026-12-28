@@ -78,6 +78,17 @@ window.NAMES = {
   "Orcaella brevirostris": "Delfín del Irawadi",
   "Balaenoptera omurai": "Rorcual de Omura",
   "Berardius minimus": "Zifio de Baird enano",
+  "Lagenorhynchus albirostris": "Delfín de hocico blanco",
+  "Leucopleurus acutus": "Delfín de flancos blancos del Atlántico",
+  "Lagenorhynchus acutus": "Delfín de flancos blancos del Atlántico",
+  "Hyperoodon ampullatus": "Zifio calderón boreal",
+  "Mesoplodon bidens": "Zifio de Sowerby",
+  "Mesoplodon europaeus": "Zifio de Gervais",
+  "Mesoplodon mirus": "Zifio de True",
+  "Sousa teuszii": "Delfín jorobado del Atlántico",
+  "Cephalorhynchus heavisidii": "Delfín de Heaviside",
+  "Sotalia fluviatilis": "Tucuxi",
+  "Sousa plumbea": "Delfín jorobado del Índico",
   "Sotalia guianensis": "Delfín costero",
   "Pontoporia blainvillei": "Franciscana"
 };
