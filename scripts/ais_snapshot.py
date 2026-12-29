@@ -13,7 +13,7 @@ Nunca se escriben en el repositorio ni en la web.
 Datos abiertos de BarentsWatch: excluyen pesqueros de menos de 15 m y embarcaciones de recreo
 o vela de menos de 45 m. Licencia NLOD (Norwegian Licence for Open Government Data).
 """
-import json, os, urllib.parse, urllib.request
+import json, os, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35,8 +35,12 @@ def token():
     body = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": secret("BW_CLIENT_ID"),
                                    "client_secret": secret("BW_CLIENT_SECRET"), "scope": "ais"}).encode()
     req = urllib.request.Request(TOKEN_URL, data=body, headers={"Content-Type": "application/x-www-form-urlencoded"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)["access_token"]
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.load(r)["access_token"]
+    except urllib.error.HTTPError as e:
+        # el cuerpo trae el motivo (invalid_client, invalid_scope...), nunca el secreto
+        raise SystemExit(f"BarentsWatch rechazó el token ({e.code}): {e.read().decode(errors='replace')[:300]}")
 
 def category(t):
     # tipo AIS: 30 pesca, 36-37 recreo, 6x pasaje, 7x carga, 8x petrolero
